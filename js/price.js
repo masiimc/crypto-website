@@ -1,20 +1,25 @@
-
 const slider = document.querySelector('#move');
+const searchInput = document.querySelector('#coinSearch'); // Matches the ID added to the HTML input
 
+/**
+ * Fetches and renders trending coins for the "Top Mover" section.
+ * Includes improved data mapping and error logging.
+ */
 function topMover() {
-    slider.innerHTML='';
+    slider.innerHTML = '<div style="color: white; padding: 20px;">Loading movers...</div>';
+    
     axios.get(`https://api.coingecko.com/api/v3/search/trending`)
         .then(response => {
-            
             let data = response.data.coins;
-            console.log(data[0].item);
+            slider.innerHTML = ''; // Clear loading text
+            
             data.forEach((val, idx) => {
                 if (idx < 5) {
                     slider.innerHTML += `
                     <div class="item">
                         <div class="image">
                             <figure>
-                                <img src="${val.item.small}" alt="">
+                                <img src="${val.item.small}" alt="${val.item.name}">
                             </figure>
                         </div> 
                         <div class="rank">
@@ -27,35 +32,57 @@ function topMover() {
                         </div>
                     </div>`;
                 }
-            })
-
+            });
         })
+        .catch(err => {
+            console.error("Error fetching trending coins:", err);
+            slider.innerHTML = '<div style="color: #ff4d4d; padding: 20px;">Trending data unavailable.</div>';
+        });
 }
 
+/**
+ * Real-time Search Logic.
+ * Filters the table rows based on the user's input in the search field.
+ */
+if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        // Selects all rows generated in the table (must use the '.coin-row' class from the updated HTML)
+        const rows = document.querySelectorAll('.coin-row');
+
+        rows.forEach(row => {
+            const coinName = row.querySelector('.name strong b').innerText.toLowerCase();
+            const coinSymbol = row.querySelector('.name strong .symbol').innerText.toLowerCase();
+            
+            // Check if name or symbol matches search query
+            if (coinName.includes(searchTerm) || coinSymbol.includes(searchTerm)) {
+                row.style.display = 'flex';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+}
+
+/**
+ * Animation and Carousel Logic.
+ * Controls the sliding effect of the "Top Mover" gallery.
+ */
+function slides() {
+    setTimeout(() => {
+        if (slider) {
+            slider.style.transform = 'translateX(-330px)';
+        }
+    }, 3000);
+}
+
+// Initial calls
 topMover();
-
-function change24h(val) {
-    if (val < 0) {
-        return val.toFixed(3);
-    } else {
-        return '+' + val.toFixed(3);
-    }
-}
-function usdTob(val) {
-    return (val / 1000000000).toFixed(2);
-}
 
 setTimeout(() => {
     slides();
     topMover();
-    slider.style.transform = 'translateX(0px)';
+    if (slider) {
+        slider.style.transform = 'translateX(0px)';
+    }
 }, 6000);
-
-
-
-
-function slides() {
-    setTimeout(() => {
-        slider.style.transform = 'translateX(-330px)';
-    }, 3000);
-}
