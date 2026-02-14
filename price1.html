@@ -30,8 +30,7 @@
                     </li>
                 </ul>
                 <div class="search">
-                    <!-- icon search btn -->
-                    <input type="text" placeholder="search">
+                    <input type="text" id="coinSearch" placeholder="search">
                 </div>
                 <div class="login">
                     <button>Log In</button>
@@ -51,7 +50,6 @@
         </header>
 
         <section class="body">
-            <!-- badan dorost konm -->
             <section class="mover">
                 <h1>Top Mover</h1>
                 <div class="gallery" id="move"></div>
@@ -84,42 +82,86 @@
             <a target="_blank" href="https://github.com/masiimc">GITHUB</a>
         </section>
     </main>
+
     <script>
         const tabel = document.querySelector('#tabel');
-        function tabel50() {
-            tabel.innerHTML = '';
+        const searchInput = document.querySelector('#coinSearch');
 
-            axios.get(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false&locale=en`)
-                .then((responses) => {
-                    let data = responses.data;
-                    console.log(data)
-                    data.forEach((val, idx) => {
-                        if (idx < 50) {
+        // Helper: Formatting functions
+        const formatPrice = (price) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price);
+        const formatPercent = (val) => (val < 0 ? '' : '+') + val.toFixed(2) + '%';
+        const formatBillion = (val) => '$ ' + (val / 1000000000).toFixed(2) + ' B';
 
-                            tabel.innerHTML += `
-                    <li>
-                        <div class="name">
-                            <span><i class="bi bi-star"></i></span>
-                            <span>${idx + 1}</span>
-                            <figure>
-                                <img src="${val.image}" alt="">
-                            </figure>
-                            <strong><b>${val.name}</b> <span>${val.symbol}</span></strong>
-                        </div>
-                        <div class="price">$ ${val.current_price}</div>
-                        <div class="change">${change24h(val.price_change_percentage_24h)}%</div>
-                        <div class="volume">$ ${usdTob(val.total_volume)} B</div>
-                        <div class="market">$ ${usdTob(val.market_cap)} B</div>
-                        <a href="#">trade</a>
-                    </li>`;
-                        }
-                    });
-                })
-                .catch(errors => {
-                    console.log(errors)
+        async function fetchWithCache() {
+            const CACHE_KEY = 'crypto_data_p1';
+            const CACHE_TIME = 'crypto_timestamp_p1';
+            const expiry = 60000; // 1 minute cache
+
+            const cached = localStorage.getItem(CACHE_KEY);
+            const lastFetched = localStorage.getItem(CACHE_TIME);
+
+            if (cached && lastFetched && (Date.now() - lastFetched < expiry)) {
+                return JSON.parse(cached);
+            }
+
+            try {
+                const res = await axios.get('https://api.coingecko.com/api/v3/coins/markets', {
+                    params: {
+                        vs_currency: 'usd',
+                        order: 'market_cap_desc',
+                        per_page: 50,
+                        page: 1,
+                        sparkline: false
+                    }
                 });
+                localStorage.setItem(CACHE_KEY, JSON.stringify(res.data));
+                localStorage.setItem(CACHE_TIME, Date.now());
+                return res.data;
+            } catch (err) {
+                console.error("API Error", err);
+                return null;
+            }
         }
-        tabel50();
+
+        async function renderTabel() {
+            tabel.innerHTML = '<li style="justify-content:center; padding:20px;">Loading market data...</li>';
+            
+            const data = await fetchWithCache();
+
+            if (!data) {
+                tabel.innerHTML = '<li style="justify-content:center; color:red;">Error: API Limit reached. Try again in a minute.</li>';
+                return;
+            }
+
+            tabel.innerHTML = data.map((val, idx) => `
+                <li class="coin-row">
+                    <div class="name">
+                        <span><i class="bi bi-star"></i></span>
+                        <span>${idx + 1}</span>
+                        <figure><img src="${val.image}" alt=""></figure>
+                        <strong><b>${val.name}</b> <span class="symbol">${val.symbol}</span></strong>
+                    </div>
+                    <div class="price">${formatPrice(val.current_price)}</div>
+                    <div class="change" style="color: ${val.price_change_percentage_24h < 0 ? '#ff4d4d' : '#00a68c'}">
+                        ${formatPercent(val.price_change_percentage_24h)}
+                    </div>
+                    <div class="volume">${formatBillion(val.total_volume)}</div>
+                    <div class="market">${formatBillion(val.market_cap)}</div>
+                    <a href="#">trade</a>
+                </li>
+            `).join('');
+        }
+
+        // Search Functionality
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            document.querySelectorAll('.coin-row').forEach(row => {
+                const text = row.querySelector('strong').innerText.toLowerCase();
+                row.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        });
+
+        renderTabel();
     </script>
     <script src="js/price.js"></script>
 </body>

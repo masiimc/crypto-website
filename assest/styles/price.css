@@ -344,3 +344,26 @@ header>.head-bottom>span{
     outline: none;
     font-size: 1.2rem;
 }
+
+
+/* Responsive Table Container */
+.tabel-50 {
+    overflow-x: auto; /* Allows horizontal swipe on small screens */
+    border-radius: 8px;
+}
+
+#tabel li {
+    min-width: 800px; /* Ensures content doesn't squash on mobile */
+    display: flex;
+    justify-content: space-between;
+}
+
+/* Improve button visibility */
+.body>.tabel>.tabel-50>#tabel>li>a {
+    margin-left: 20px; /* Reduced from 100px for better spacing */
+    transition: background 0.3s ease;
+}
+
+.body>.tabel>.tabel-50>#tabel>li>a:hover {
+    background: #0b6cb1;
+}
